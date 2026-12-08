@@ -37,7 +37,7 @@
     return `
       <li>
         <a class="post-card" href="#n-${esc(p.id)}">
-          ${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}
+          ${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="${A.imgFallback()}">` : `<div class="post-noimg" aria-hidden="true">MCD</div>`}
           <div class="post-body">
             <span class="post-meta">${esc(dateLabel(p))}${p.author ? ' · ' + esc(p.author) : ''}</span>
             <h3>${esc(p.title)}</h3>
@@ -67,9 +67,9 @@
         </div>
         <h2 id="detail-title">${esc(p.title)}</h2>
         <p class="post-byline">${esc(dateLabel(p))}${p.author ? ' · ' + esc(p.author) : ''}</p>
-        ${cover ? `<a href="${esc(cover)}" target="_blank" rel="noopener"><img class="poster" src="${esc(cover)}" alt="Foto de portada de ${esc(p.title)}"></a>` : ''}
+        ${cover ? `<a href="${esc(cover)}" target="_blank" rel="noopener"><img class="poster" src="${esc(cover)}" alt="Foto de portada de ${esc(p.title)}" onerror="${A.imgFallback()}"></a>` : ''}
         ${p.body ? `<div class="post-content">${A.mdToHtml(p.body)}</div>` : ''}
-        ${gallery.length ? `<div class="gallery">${gallery.map((g) => `<a href="${esc(g)}" target="_blank" rel="noopener"><img src="${esc(g)}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
+        ${gallery.length ? `<div class="gallery">${gallery.map((g) => `<a href="${esc(g)}" target="_blank" rel="noopener"><img src="${esc(g)}" alt="" loading="lazy" onerror="${A.imgFallback()}"></a>`).join('')}</div>` : ''}
         <div class="actions"><button type="button" class="btn" id="detail-copy">Copiar enlace</button></div>
       </div>`;
     $('detail-close').onclick = () => detail.close();

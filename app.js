@@ -93,7 +93,7 @@
             ${ev.location ? `<span>${esc(ev.location)}</span>` : ''}
           </div>
         </div>
-        ${img ? `<img class="event-thumb" src="${esc(img)}" alt="" loading="lazy">` : ''}
+        ${img ? `<img class="event-thumb" src="${esc(img)}" alt="" loading="lazy" onerror="${A.imgFallback()}">` : ''}
       </li>`;
   }
 
@@ -237,6 +237,7 @@
     $('chips').querySelectorAll('.chip').forEach((b) => {
       b.onclick = () => { state.category = b.dataset.cat; render(); };
     });
+    A.wireEdgeFade($('chips'));
   }
 
   function render() {
@@ -307,7 +308,7 @@
           <button type="button" class="btn" id="detail-ics">Apple / Outlook</button>`}
           <button type="button" class="btn" id="detail-copy">Copiar enlace</button>
         </div>
-        ${img ? `<a href="${esc(img)}" target="_blank" rel="noopener"><img class="poster" src="${esc(img)}" alt="Afiche de ${esc(ev.title)}"></a>` : ''}
+        ${img ? `<a href="${esc(img)}" target="_blank" rel="noopener"><img class="poster" src="${esc(img)}" alt="Afiche de ${esc(ev.title)}" onerror="${A.imgFallback()}"></a>` : ''}
       </div>`;
     $('detail-close').onclick = () => detail.close();
     if ($('detail-ics')) $('detail-ics').onclick = () => {

@@ -23,6 +23,11 @@ const AGENDA = (() => {
   const STATUSES = { activo: 'Activo', cancelado: 'Cancelado', reprogramado: 'Reprogramado' };
   const FEED_URL = SUPABASE_URL + '/functions/v1/agenda-ics';
 
+  /** SVG vacío y transparente: reemplaza una imagen rota dejando ver el fondo gris ya definido en CSS. */
+  const IMG_FALLBACK = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E';
+  /** Atributo onerror listo para insertar en una plantilla: evita el ícono roto del navegador. */
+  const imgFallback = () => `this.onerror=null;this.src='${IMG_FALLBACK}';this.alt='';`;
+
   const esc = (s) =>
     String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -111,5 +116,23 @@ const AGENDA = (() => {
     return html;
   };
 
-  return { CAREERS, STATUSES, FEED_URL, isInst, shortDate, SUPABASE_URL, SUPABASE_KEY, TZ, TZ_OFFSET, CATEGORIES, esc, safeUrl, fmt, utcFmt, cap, dayKey, hhmm, keyDate, addDays, startKey, endKey, timeLabel, dateLabel, mdToHtml };
+  /** Difumina los bordes de un contenedor con scroll horizontal mientras haya más contenido de ese lado.
+   *  Requiere que el elemento esté envuelto en un `.chips-fade` (o similar) al que se le alternan las clases. */
+  const wireEdgeFade = (el) => {
+    if (!el || el.dataset.fadeWired) return;
+    el.dataset.fadeWired = '1';
+    const wrap = el.parentElement;
+    if (!wrap) return;
+    const update = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      wrap.classList.toggle('fade-left', el.scrollLeft > 2);
+      wrap.classList.toggle('fade-right', el.scrollLeft < max - 2);
+    };
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(update).observe(el);
+    else window.addEventListener('resize', update);
+  };
+
+  return { CAREERS, STATUSES, FEED_URL, isInst, shortDate, SUPABASE_URL, SUPABASE_KEY, TZ, TZ_OFFSET, CATEGORIES, esc, safeUrl, fmt, utcFmt, cap, dayKey, hhmm, keyDate, addDays, startKey, endKey, timeLabel, dateLabel, mdToHtml, IMG_FALLBACK, imgFallback, wireEdgeFade };
 })();
