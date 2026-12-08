@@ -109,6 +109,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border-radius: 50%;
   background: var(--live);
 }
+.lede { margin: 16px 0 0; max-width: 56ch; color: var(--muted); }
 
 /* ── Barra de filtros ───────────────────────────────────── */
 .toolbar {
@@ -411,6 +412,56 @@ dialog[open]::backdrop { animation: fade 0.2s ease-out both; }
 .cal-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
 .day-title { margin: 24px 0 10px; font: 600 1.05rem var(--display); }
 
+/* ── Noticias ───────────────────────────────────────────── */
+.posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; }
+.post-card {
+  display: block;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.post-card:hover { border-color: var(--ink); box-shadow: var(--shadow); transform: translateY(-1px); }
+.post-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: var(--line); }
+.post-body { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; }
+.post-meta { font: 500 0.78rem var(--mono); color: var(--muted); }
+.post-card h3 { margin: 0; font: 600 1.1rem/1.3 var(--display); letter-spacing: -0.01em; text-wrap: balance; }
+.post-excerpt {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.post-byline { margin: -8px 0 0; font: 500 0.82rem var(--mono); color: var(--muted); }
+.post-content { display: flex; flex-direction: column; gap: 12px; max-width: 65ch; }
+.post-content p { margin: 0; overflow-wrap: anywhere; }
+.post-content h3 { margin: 6px 0 0; font: 600 1.05rem var(--display); letter-spacing: -0.01em; }
+.post-content ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
+.gallery {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.gallery::-webkit-scrollbar { display: none; }
+.gallery img {
+  flex: none;
+  width: min(360px, 78%);
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 12px;
+  background: var(--line);
+  scroll-snap-align: start;
+}
+
 /* ── Detalle ────────────────────────────────────────────── */
 dialog {
   width: min(600px, calc(100vw - 24px));
@@ -485,6 +536,7 @@ dialog::backdrop { background: rgb(10 12 26 / 0.55); backdrop-filter: blur(3px);
 
 /* ── Panel de administración ────────────────────────────── */
 .admin-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-block: 32px 16px; }
+#admin-tabs { margin-bottom: 20px; }
 .admin-top h1 { margin: 0; font: 700 2.2rem/1 var(--display); letter-spacing: -0.03em; }
 .card {
   background: var(--surface);
@@ -514,6 +566,20 @@ textarea.input { min-height: 120px; resize: vertical; }
 .msg.ok { color: var(--c-exposicion); }
 .upload { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .upload img { width: 84px; height: 84px; border-radius: 10px; object-fit: cover; background: var(--line); }
+.gthumb { position: relative; }
+.gthumb img { width: 84px; height: 84px; border-radius: 10px; object-fit: cover; background: var(--line); display: block; }
+.gthumb .gremove {
+  position: absolute;
+  top: -6px; right: -6px;
+  width: 22px; height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 0.7rem;
+  line-height: 1;
+  cursor: pointer;
+}
 
 .admin-list { display: flex; flex-direction: column; gap: 8px; list-style: none; margin: 0; padding: 0; }
 .admin-item {

@@ -46,13 +46,18 @@
     <div class="admin-top">
       <div>
         <p class="dept">Medios y Cultura Digital</p>
-        <h1>Eventos</h1>
+        <h1 id="panel-heading">Eventos</h1>
       </div>
       <div class="actions">
         <a class="btn" href="index.html" target="_blank" rel="noopener">Ver agenda</a>
+        <a class="btn" href="noticias.html" target="_blank" rel="noopener">Ver noticias</a>
         <button class="btn" type="button" id="logout">Cerrar sesión</button>
-        <button class="btn primary" type="button" id="new-event">+ Nuevo evento</button>
+        <button class="btn primary" type="button" id="new-item">+ Nuevo evento</button>
       </div>
+    </div>
+    <div class="seg" id="admin-tabs" role="group" aria-label="Sección">
+      <button type="button" data-tab="events" aria-pressed="true">Eventos</button>
+      <button type="button" data-tab="posts" aria-pressed="false">Noticias</button>
     </div>
     <div id="list"><p class="state">Cargando eventos…</p></div>
     <div style="height:64px"></div>
@@ -130,6 +135,55 @@
       <div class="actions">
         <button class="btn primary" id="save" type="submit">Publicar evento</button>
         <button class="btn" type="button" id="cancel">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Formulario de noticia -->
+  <dialog id="post-editor" aria-labelledby="post-editor-title">
+    <form class="sheet form" id="post-form" novalidate>
+      <div class="sheet-top">
+        <h2 id="post-editor-title" style="font-size:1.4rem">Nueva noticia</h2>
+        <button type="button" class="close" id="post-editor-close" aria-label="Cerrar">✕</button>
+      </div>
+
+      <label class="field"><span>Título</span>
+        <input class="input" id="p-title" maxlength="160" required placeholder="Ej. Alumnas de LTM ganan premio de cortometraje">
+      </label>
+
+      <div class="row">
+        <label class="field"><span>Autor <small>(opcional)</small></span>
+          <input class="input" id="p-author" placeholder="Ej. Depto. de Medios y Cultura Digital">
+        </label>
+        <label class="field"><span>Fecha</span>
+          <input class="input" id="p-date" type="date" required>
+        </label>
+      </div>
+
+      <label class="field"><span>Texto</span>
+        <textarea class="input" id="p-body" style="min-height:220px" placeholder="Cuenta qué pasó y quién participó…"></textarea>
+        <small>Admite algo de formato: ## subtítulo, guiones para viñetas, **negritas** y *cursivas*.</small>
+      </label>
+
+      <div class="field" id="p-w-cover"><span>Foto de portada <small>(opcional)</small></span>
+        <div class="upload">
+          <img id="p-preview" alt="" hidden>
+          <input id="p-cover" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+          <button type="button" class="btn small danger" id="p-remove-cover" hidden>Quitar portada</button>
+        </div>
+      </div>
+
+      <div class="field"><span>Más fotos <small>(opcional, para el carrusel de la nota)</small></span>
+        <input id="p-gallery" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+        <div class="upload" id="p-gallery-preview"></div>
+      </div>
+
+      <label class="check"><input type="checkbox" id="p-published" checked> Visible para todos</label>
+
+      <p class="msg" id="post-form-msg" hidden></p>
+      <div class="actions">
+        <button class="btn primary" id="p-save" type="submit">Publicar noticia</button>
+        <button class="btn" type="button" id="p-cancel">Cancelar</button>
       </div>
     </form>
   </dialog>
