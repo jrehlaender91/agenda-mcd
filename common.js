@@ -87,5 +87,29 @@ const AGENDA = (() => {
     return `${clean(dm.format(keyDate(s)))} – ${clean(dm.format(keyDate(e)))}`;
   };
 
-  return { CAREERS, STATUSES, FEED_URL, isInst, shortDate, SUPABASE_URL, SUPABASE_KEY, TZ, TZ_OFFSET, CATEGORIES, esc, safeUrl, fmt, utcFmt, cap, dayKey, hhmm, keyDate, addDays, startKey, endKey, timeLabel, dateLabel };
+  /** Negritas, cursivas, subtítulos (##) y viñetas (-) en texto ya escapado: sin HTML arbitrario. */
+  const mdInline = (s) => s
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, '<em>$1</em>');
+  const mdToHtml = (raw) => {
+    const lines = esc(raw).split(/\r?\n/);
+    let html = '', para = [], list = [];
+    const flushPara = () => { if (para.length) { html += `<p>${para.map(mdInline).join('<br>')}</p>`; para = []; } };
+    const flushList = () => { if (list.length) { html += `<ul>${list.map((t) => `<li>${mdInline(t)}</li>`).join('')}</ul>`; list = []; } };
+    for (const line of lines) {
+      const t = line.trim();
+      if (!t) { flushPara(); flushList(); continue; }
+      const h = t.match(/^##\s+(.*)/);
+      if (h) { flushPara(); flushList(); html += `<h3>${mdInline(h[1])}</h3>`; continue; }
+      const li = t.match(/^[-*]\s+(.*)/);
+      if (li) { flushPara(); list.push(li[1]); continue; }
+      flushList();
+      para.push(t);
+    }
+    flushPara();
+    flushList();
+    return html;
+  };
+
+  return { CAREERS, STATUSES, FEED_URL, isInst, shortDate, SUPABASE_URL, SUPABASE_KEY, TZ, TZ_OFFSET, CATEGORIES, esc, safeUrl, fmt, utcFmt, cap, dayKey, hhmm, keyDate, addDays, startKey, endKey, timeLabel, dateLabel, mdToHtml };
 })();

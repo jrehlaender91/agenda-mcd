@@ -5,10 +5,17 @@
   const $ = (id) => document.getElementById(id);
   const db = supabase.createClient(A.SUPABASE_URL, A.SUPABASE_KEY);
 
+  let tab = 'events';
   let events = [];
   let editing = null;      // evento en edición, o null si es nuevo
   let imageUrl = null;     // imagen actual del formulario
-  let pendingDelete = null;
+  let pendingDeleteEvent = null;
+
+  let posts = [];
+  let editingPost = null;  // noticia en edición, o null si es nueva
+  let coverUrl = null;     // portada actual del formulario de noticia
+  let galleryUrls = [];    // fotos del carrusel del formulario de noticia
+  let pendingDeletePost = null;
 
   // ── Utilidades ─────────────────────────────────────────
   const show = (view) => ['login-view', 'denied-view', 'panel-view'].forEach((v) => ($(v).hidden = v !== view));
@@ -34,6 +41,7 @@
     }
     show('panel-view');
     loadEvents();
+    loadPosts();
   }
 
   $('login-form').addEventListener('submit', async (e) => {
@@ -57,15 +65,15 @@
   async function loadEvents() {
     const { data, error } = await db.from('agenda_events').select('*').order('starts_at', { ascending: true });
     if (error) {
-      $('list').innerHTML = '<p class="state"><strong>No pudimos cargar los eventos</strong>Recarga la página para intentarlo de nuevo.</p>';
+      if (tab === 'events') $('list').innerHTML = '<p class="state"><strong>No pudimos cargar los eventos</strong>Recarga la página para intentarlo de nuevo.</p>';
       return;
     }
     events = data;
-    renderList();
+    if (tab === 'events') renderList();
   }
 
   function item(ev) {
-    const confirming = pendingDelete === ev.id;
+    const confirming = pendingDeleteEvent === ev.id;
     const short = A.utcFmt({ weekday: 'short', day: 'numeric', month: 'short' }).format(A.keyDate(A.startKey(ev)));
     return `
       <li class="admin-item" style="--c: var(--c-${esc(ev.category)})">
@@ -104,23 +112,80 @@
   $('list').addEventListener('click', async (e) => {
     const b = e.target.closest('button[data-op]');
     if (!b) return;
-    const ev = events.find((x) => x.id === b.dataset.id);
-    if (!ev) return;
-    const op = b.dataset.op;
-    if (op === 'edit') openEditor(ev);
-    if (op === 'copy') openEditor({ ...ev, id: null, title: ev.title + ' (copia)' }, true);
-    if (op === 'delete') { pendingDelete = ev.id; renderList(); }
-    if (op === 'keep') { pendingDelete = null; renderList(); }
-    if (op === 'confirm') {
-      b.disabled = true;
-      const { error } = await db.from('agenda_events').delete().eq('id', ev.id);
-      pendingDelete = null;
-      if (error) { toast('No se pudo borrar. Inténtalo de nuevo.'); return renderList(); }
-      removeImage(ev.image_url);
-      toast('Evento borrado');
-      loadEvents();
+    if (tab === 'events') {
+      const ev = events.find((x) => x.id === b.dataset.id);
+      if (!ev) return;
+      const op = b.dataset.op;
+      if (op === 'edit') openEditor(ev);
+      if (op === 'copy') openEditor({ ...ev, id: null, title: ev.title + ' (copia)' }, true);
+      if (op === 'delete') { pendingDeleteEvent = ev.id; renderList(); }
+      if (op === 'keep') { pendingDeleteEvent = null; renderList(); }
+      if (op === 'confirm') {
+        b.disabled = true;
+        const { error } = await db.from('agenda_events').delete().eq('id', ev.id);
+        pendingDeleteEvent = null;
+        if (error) { toast('No se pudo borrar. Inténtalo de nuevo.'); return renderList(); }
+        removeImage(ev.image_url);
+        toast('Evento borrado');
+        loadEvents();
+      }
+    } else {
+      const p = posts.find((x) => x.id === b.dataset.id);
+      if (!p) return;
+      const op = b.dataset.op;
+      if (op === 'edit') openPostEditor(p);
+      if (op === 'delete') { pendingDeletePost = p.id; renderPosts(); }
+      if (op === 'keep') { pendingDeletePost = null; renderPosts(); }
+      if (op === 'confirm') {
+        b.disabled = true;
+        const { error } = await db.from('agenda_posts').delete().eq('id', p.id);
+        pendingDeletePost = null;
+        if (error) { toast('No se pudo borrar. Inténtalo de nuevo.'); return renderPosts(); }
+        removeImage(p.cover_image_url);
+        (p.gallery_images || []).forEach(removeImage);
+        toast('Noticia borrada');
+        loadPosts();
+      }
     }
   });
+
+  // ── Noticias: lista ────────────────────────────────────
+  async function loadPosts() {
+    const { data, error } = await db.from('agenda_posts').select('*').order('published_at', { ascending: false });
+    if (error) {
+      if (tab === 'posts') $('list').innerHTML = '<p class="state"><strong>No pudimos cargar las noticias</strong>Recarga la página para intentarlo de nuevo.</p>';
+      return;
+    }
+    posts = data;
+    if (tab === 'posts') renderPosts();
+  }
+
+  function postItem(p) {
+    const confirming = pendingDeletePost === p.id;
+    const short = A.utcFmt({ weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(p.published_at));
+    return `
+      <li class="admin-item" style="--c: var(--accent)">
+        <div class="when">${esc(short)}</div>
+        <div>
+          <div class="t">${esc(p.title)}${p.published ? '' : '<span class="badge">Oculto</span>'}</div>
+          <div class="sub">${p.author ? esc(p.author) : 'Sin autor'}</div>
+        </div>
+        <div class="ops">
+          ${confirming
+            ? `<span class="sub" style="align-self:center">¿Borrar definitivamente?</span>
+               <button type="button" class="btn small danger" data-op="confirm" data-id="${p.id}">Sí, borrar</button>
+               <button type="button" class="btn small" data-op="keep" data-id="${p.id}">Conservar</button>`
+            : `<button type="button" class="btn small" data-op="edit" data-id="${p.id}">Editar</button>
+               <button type="button" class="btn small danger" data-op="delete" data-id="${p.id}">Borrar</button>`}
+        </div>
+      </li>`;
+  }
+
+  function renderPosts() {
+    $('list').innerHTML = !posts.length
+      ? '<div class="state"><strong>Aún no hay noticias</strong>Crea la primera con «+ Nueva noticia». Aparecerá en la página al instante.</div>'
+      : `<ul class="admin-list">${posts.map(postItem).join('')}</ul>`;
+  }
 
   // ── Formulario ─────────────────────────────────────────
   $('f-category').innerHTML = Object.entries(A.CATEGORIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
@@ -189,8 +254,19 @@
     $('editor').showModal();
     $('f-title').focus();
   }
-  $('new-event').onclick = () => openEditor(null);
   $('editor-close').onclick = $('cancel').onclick = () => $('editor').close();
+
+  // ── Pestañas ───────────────────────────────────────────
+  $('admin-tabs').querySelectorAll('button[data-tab]').forEach((b) => {
+    b.onclick = () => {
+      tab = b.dataset.tab;
+      $('admin-tabs').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.tab === tab));
+      $('panel-heading').textContent = tab === 'events' ? 'Eventos' : 'Noticias';
+      $('new-item').textContent = tab === 'events' ? '+ Nuevo evento' : '+ Nueva noticia';
+      tab === 'events' ? renderList() : renderPosts();
+    };
+  });
+  $('new-item').onclick = () => (tab === 'events' ? openEditor(null) : openPostEditor(null));
 
   /** Reduce la imagen a 1600 px como máximo y la convierte a JPEG para que cargue rápido. */
   async function shrink(file) {
@@ -211,10 +287,10 @@
     return { blob: file, ext: (file.name.split('.').pop() || 'jpg').toLowerCase() };
   }
 
-  async function uploadImage(file) {
+  async function uploadImage(file, folder = '') {
     const { blob, ext } = await shrink(file);
     if (blob.size > 5 * 1024 * 1024) throw new Error('La imagen pesa más de 5 MB. Usa una más ligera.');
-    const path = `${crypto.randomUUID()}.${ext}`;
+    const path = `${folder ? folder + '/' : ''}${crypto.randomUUID()}.${ext}`;
     const { error } = await db.storage.from('agenda').upload(path, blob, { contentType: blob.type || 'image/jpeg', cacheControl: '31536000' });
     if (error) throw new Error('No se pudo subir la imagen. Inténtalo de nuevo.');
     return db.storage.from('agenda').getPublicUrl(path).data.publicUrl;
@@ -281,6 +357,108 @@
       setMsg('form-msg', err.message);
     } finally {
       $('save').disabled = false;
+    }
+  });
+
+  // ── Noticias: formulario ───────────────────────────────
+  function setPostPreview(url) {
+    coverUrl = url || null;
+    $('p-preview').hidden = !coverUrl;
+    $('p-remove-cover').hidden = !coverUrl;
+    if (coverUrl) $('p-preview').src = coverUrl;
+  }
+  $('p-remove-cover').onclick = () => { setPostPreview(null); $('p-cover').value = ''; };
+  $('p-cover').onchange = () => {
+    const f = $('p-cover').files[0];
+    if (f) { $('p-preview').src = URL.createObjectURL(f); $('p-preview').hidden = false; $('p-remove-cover').hidden = false; }
+  };
+
+  function renderGalleryPreview() {
+    $('p-gallery-preview').innerHTML = galleryUrls.map((u, i) => `
+      <div class="gthumb">
+        <img src="${esc(u)}" alt="">
+        <button type="button" class="gremove" data-idx="${i}" aria-label="Quitar foto">✕</button>
+      </div>`).join('');
+    $('p-gallery-preview').querySelectorAll('.gremove').forEach((b) => {
+      b.onclick = () => { galleryUrls.splice(Number(b.dataset.idx), 1); renderGalleryPreview(); };
+    });
+  }
+  $('p-gallery').onchange = async () => {
+    const files = [...$('p-gallery').files];
+    $('p-gallery').value = '';
+    for (const f of files) {
+      try {
+        galleryUrls.push(await uploadImage(f, 'posts'));
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+    renderGalleryPreview();
+  };
+
+  function openPostEditor(p) {
+    editingPost = p && p.id ? p : null;
+    $('post-form').reset();
+    setMsg('post-form-msg');
+    $('post-editor-title').textContent = editingPost ? 'Editar noticia' : 'Nueva noticia';
+    $('p-save').textContent = editingPost ? 'Guardar cambios' : 'Publicar noticia';
+    galleryUrls = p ? [...(p.gallery_images || [])] : [];
+    if (p) {
+      $('p-title').value = p.title;
+      $('p-author').value = p.author || '';
+      $('p-date').value = A.dayKey(p.published_at);
+      $('p-body').value = p.body || '';
+      $('p-published').checked = p.published;
+      setPostPreview(p.cover_image_url);
+    } else {
+      $('p-date').value = A.dayKey(new Date());
+      setPostPreview(null);
+    }
+    renderGalleryPreview();
+    $('post-editor').showModal();
+    $('p-title').focus();
+  }
+  $('post-editor-close').onclick = $('p-cancel').onclick = () => $('post-editor').close();
+
+  $('post-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    setMsg('post-form-msg');
+    const title = $('p-title').value.trim();
+    const date = $('p-date').value;
+    if (!title) return setMsg('post-form-msg', 'Ponle un título a la noticia.');
+    if (!date) return setMsg('post-form-msg', 'Elige la fecha de la noticia.');
+    const published_at = new Date(`${date}T12:00:00${A.TZ_OFFSET}`).toISOString();
+
+    $('p-save').disabled = true;
+    try {
+      const file = $('p-cover').files[0];
+      const previousCover = editingPost ? editingPost.cover_image_url : null;
+      const cover_image_url = file ? await uploadImage(file, 'posts') : coverUrl;
+      const row = {
+        title,
+        author: $('p-author').value.trim(),
+        body: $('p-body').value.trim(),
+        cover_image_url,
+        gallery_images: galleryUrls,
+        published: $('p-published').checked,
+        published_at,
+      };
+      const q = editingPost
+        ? db.from('agenda_posts').update({ ...row, updated_at: new Date().toISOString() }).eq('id', editingPost.id)
+        : db.from('agenda_posts').insert(row);
+      const { error } = await q;
+      if (error) throw new Error('No se pudo guardar la noticia. Revisa tu conexión e inténtalo de nuevo.');
+      if (previousCover && previousCover !== cover_image_url) removeImage(previousCover);
+      if (editingPost) {
+        (editingPost.gallery_images || []).filter((u) => !galleryUrls.includes(u)).forEach(removeImage);
+      }
+      $('post-editor').close();
+      toast(editingPost ? 'Cambios guardados' : (row.published ? 'Noticia publicada' : 'Noticia guardada como oculta'));
+      loadPosts();
+    } catch (err) {
+      setMsg('post-form-msg', err.message);
+    } finally {
+      $('p-save').disabled = false;
     }
   });
 
