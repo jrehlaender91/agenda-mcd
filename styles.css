@@ -77,6 +77,20 @@ button, input, select, textarea { font: inherit; color: inherit; }
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 
+/* ── Navegación del sitio ───────────────────────────────── */
+.sitenav { border-bottom: 1px solid var(--line); }
+.sitenav .wrap { display: flex; gap: 4px; padding-block: 10px; }
+.sitenav a {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+}
+.sitenav a:hover { color: var(--ink); }
+.sitenav a[aria-current='page'] { background: var(--ink); color: var(--bg); }
+
 /* ── Encabezado ─────────────────────────────────────────── */
 .masthead { padding-block: 40px 20px; background: var(--surface); }
 .dept {
